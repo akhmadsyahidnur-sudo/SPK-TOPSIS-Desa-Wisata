@@ -14,16 +14,60 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
+# --- KOORDINAT 27 KABUPATEN/KOTA PROVINSI JAWA BARAT ---
+JABAR_COORDS = {
+    "KABUPATEN BOGOR": (-6.4797, 106.8249),
+    "KABUPATEN SUKABUMI": (-6.9856, 106.5501),
+    "KABUPATEN CIANJUR": (-6.8226, 107.1394),
+    "KABUPATEN BANDUNG": (-7.0128, 107.5286),
+    "KABUPATEN GARUT": (-7.2279, 107.9087),
+    "KABUPATEN TASIKMALAYA": (-7.3506, 108.1072),
+    "KABUPATEN CIAMIS": (-7.3257, 108.3514),
+    "KABUPATEN KUNINGAN": (-6.9765, 108.4841),
+    "KABUPATEN CIREBON": (-6.7647, 108.4789),
+    "KABUPATEN MAJALENGKA": (-6.8364, 108.2274),
+    "KABUPATEN SUMEDANG": (-6.8586, 107.9200),
+    "KABUPATEN INDRAMAYU": (-6.3276, 108.3249),
+    "KABUPATEN SUBANG": (-6.5715, 107.7587),
+    "KABUPATEN PURWAKARTA": (-6.5569, 107.4433),
+    "KABUPATEN KARAWANG": (-6.3227, 107.3376),
+    "KABUPATEN BEKASI": (-6.3646, 107.1725),
+    "KABUPATEN BANDUNG BARAT": (-6.8452, 107.5125),
+    "KABUPATEN PANGANDARAN": (-7.6844, 108.6494),
+    "KOTA BOGOR": (-6.5971, 106.8060),
+    "KOTA SUKABUMI": (-6.9277, 106.9300),
+    "KOTA BANDUNG": (-6.9175, 107.6191),
+    "KOTA CIREBON": (-6.7320, 108.5523),
+    "KOTA BEKASI": (-6.2383, 106.9756),
+    "KOTA DEPOK": (-6.4025, 106.7942),
+    "KOTA CIMAHI": (-6.8841, 107.5413),
+    "KOTA TASIKMALAYA": (-7.3274, 108.2207),
+    "KOTA BANJAR": (-7.3746, 108.5345),
+}
+
+def normalize_kabkota(name):
+    s = str(name).upper().strip()
+    s = " ".join(s.split())
+    if s.startswith("KAB."):
+        s = s.replace("KAB.", "KABUPATEN", 1)
+    elif s.startswith("KAB "):
+        s = s.replace("KAB ", "KABUPATEN ", 1)
+    if s in JABAR_COORDS:
+        return s
+    if f"KABUPATEN {s}" in JABAR_COORDS:
+        return f"KABUPATEN {s}"
+    if f"KOTA {s}" in JABAR_COORDS:
+        return f"KOTA {s}"
+    return s
+
 # --- CUSTOM CSS UNTUK TAMPILAN MODERN ---
 st.markdown("""
 <style>
-    /* Import Font Inter */
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     html, body, [class*="css"] {
         font-family: 'Inter', sans-serif;
     }
 
-    /* Hero Banner */
     .hero-box {
         background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
         padding: 2rem 2.2rem;
@@ -58,7 +102,6 @@ st.markdown("""
         margin: 0;
     }
 
-    /* Metric KPI Cards */
     .kpi-card {
         background: rgba(255, 255, 255, 0.03);
         border: 1px solid rgba(148, 163, 184, 0.2);
@@ -90,7 +133,6 @@ st.markdown("""
         margin-top: 0.25rem;
     }
 
-    /* Podium Top 3 Cards */
     .podium-card {
         border-radius: 16px;
         padding: 1.3rem 1.4rem;
@@ -144,7 +186,6 @@ st.markdown("""
         margin-top: 0.5rem;
     }
 
-    /* Styling Tabs */
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
         background-color: rgba(148, 163, 184, 0.08);
@@ -209,7 +250,6 @@ else:
     st.error("File 'Dataset_Desa_Wisata_Jabar_2024.xlsx' tidak ditemukan di folder yang sama dengan app.py!")
     st.stop()
 
-# Bersihkan kolom kosong
 df_raw = df_raw.loc[:, ~df_raw.columns.astype(str).str.startswith("Unnamed:")]
 all_cols = df_raw.columns.tolist()
 
@@ -223,8 +263,8 @@ def guess_col(keywords, exclude=None, default_idx=0):
     return min(default_idx, len(all_cols) - 1)
 
 with st.sidebar.expander("⚙️ 2. Mapping Kolom Dataset", expanded=False):
-    col_desa = st.selectbox("Nama Desa/Kelurahan", all_cols, index=guess_col(["desa", "kelurahan", "nama"], exclude=["status", "kode"], default_idx=1))
-    col_wilayah = st.selectbox("Kabupaten/Kota / Kecamatan", all_cols, index=guess_col(["kab", "kota", "kecamatan", "wilayah"], default_idx=3))
+    col_desa = st.selectbox("Nama Desa/Kelurahan", all_cols, index=guess_col(["desa", "kelurahan", "nama"], exclude=["status", "kode", "kab", "kota", "kecamatan"], default_idx=1))
+    col_wilayah = st.selectbox("Kabupaten/Kota (Untuk Peta Jabar)", all_cols, index=guess_col(["kab", "kota", "wilayah", "kecamatan"], default_idx=2))
     col_c1 = st.selectbox("C1 - Wisata Alam (Benefit)", all_cols, index=guess_col(["alam"], default_idx=4))
     col_c2 = st.selectbox("C2 - Wisata Buatan (Benefit)", all_cols, index=guess_col(["buatan"], default_idx=5))
     col_c3 = st.selectbox("C3 - Wisata Budaya (Benefit)", all_cols, index=guess_col(["budaya", "tradisi"], default_idx=6))
@@ -294,6 +334,30 @@ df_hasil["Nilai Preferensi (Vi)"] = np.round(V, 4)
 df_hasil = df_hasil.sort_values(by="Nilai Preferensi (Vi)", ascending=False).reset_index(drop=True)
 df_hasil.insert(0, "Peringkat", df_hasil.index + 1)
 
+# --- AGREGASI DATA UNTUK PETA PROVINSI JAWA BARAT ---
+df_map_prep = df_hasil.copy()
+df_map_prep["KabKota_Std"] = df_map_prep["Wilayah"].apply(normalize_kabkota)
+
+agg_records = []
+for kab_name, group in df_map_prep.groupby("KabKota_Std"):
+    if kab_name in JABAR_COORDS:
+        lat, lon = JABAR_COORDS[kab_name]
+        best_row = group.iloc[0]
+        agg_records.append({
+            "Kabupaten/Kota": kab_name.title(),
+            "lat": lat,
+            "lon": lon,
+            "Jumlah Desa Wisata": int(len(group)),
+            "Rata-rata Vi": round(float(group["Nilai Preferensi (Vi)"].mean()), 4),
+            "Skor Vi Tertinggi": round(float(group["Nilai Preferensi (Vi)"].max()), 4),
+            "Desa Unggulan": f"{best_row['Desa/Kelurahan']} (#{int(best_row['Peringkat'])})"
+        })
+
+df_peta = pd.DataFrame(agg_records)
+if not df_peta.empty:
+    df_peta = df_peta.sort_values(by="Rata-rata Vi", ascending=False).reset_index(drop=True)
+    df_peta.insert(0, "Rank Wilayah", df_peta.index + 1)
+
 # --- KPI SUMMARY CARDS ---
 total_data = len(df_hasil)
 avg_vi = df_hasil["Nilai Preferensi (Vi)"].mean()
@@ -313,7 +377,7 @@ with k2:
     <div class="kpi-card">
         <div class="kpi-label">Cakupan Wilayah</div>
         <div class="kpi-value">{jumlah_wilayah}</div>
-        <div class="kpi-foot">Wilayah Administratif</div>
+        <div class="kpi-foot">Kabupaten/Kota di Jabar</div>
     </div>""", unsafe_allow_html=True)
 with k3:
     st.markdown(f"""
@@ -334,7 +398,7 @@ st.write("")
 
 # --- TABS UTAMA ---
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "🏆 Dashboard & Peringkat",
+    "🏆 Dashboard & Peta Jabar",
     "📊 Matriks Awal (X)",
     "📐 Normalisasi (R) & Terbobot (Y)",
     "🎯 Solusi Ideal & Jarak (D⁺/D⁻)",
@@ -359,6 +423,72 @@ with tab1:
                 <div class="podium-dist">D⁺ = {row['D+ (Ideal Positif)']:.4f} &nbsp;|&nbsp; D⁻ = {row['D- (Ideal Negatif)']:.4f}</div>
             </div>
             """, unsafe_allow_html=True)
+
+    st.divider()
+
+    # --- PETA PROVINSI JAWA BARAT ---
+    st.markdown("### 🗺️ Peta Sebaran & Skor TOPSIS Provinsi Jawa Barat")
+    if not df_peta.empty:
+        m_ctrl1, m_ctrl2 = st.columns([1.2, 2])
+        with m_ctrl1:
+            metrik_peta = st.selectbox(
+                "Indikator Warna & Ukuran Titik Peta:",
+                ["Rata-rata Vi", "Skor Vi Tertinggi", "Jumlah Desa Wisata"]
+            )
+        with m_ctrl2:
+            st.caption("Arahkan kursor ke titik Kabupaten/Kota pada peta untuk melihat detail nilai preferensi TOPSIS dan desa peringkat tertinggi di wilayah tersebut.")
+
+        map_col1, map_col2 = st.columns([1.45, 1])
+        with map_col1:
+            fig_map = px.scatter_mapbox(
+                df_peta,
+                lat="lat",
+                lon="lon",
+                size=metrik_peta,
+                color=metrik_peta,
+                hover_name="Kabupaten/Kota",
+                hover_data={
+                    "lat": False,
+                    "lon": False,
+                    "Rank Wilayah": True,
+                    "Jumlah Desa Wisata": True,
+                    "Rata-rata Vi": ":.4f",
+                    "Skor Vi Tertinggi": ":.4f",
+                    "Desa Unggulan": True
+                },
+                color_continuous_scale="YlGnBu",
+                size_max=34,
+                zoom=7.2,
+                center={"lat": -6.95, "lon": 107.65},
+                mapbox_style="open-street-map",
+                height=470
+            )
+            fig_map.update_layout(
+                margin=dict(l=0, r=0, t=0, b=0),
+                coloraxis_colorbar=dict(title=metrik_peta)
+            )
+            st.plotly_chart(fig_map, width="stretch")
+
+        with map_col2:
+            st.markdown("**Peringkat Kabupaten/Kota (Berdasarkan Rata-rata Vi)**")
+            st.dataframe(
+                df_peta[["Rank Wilayah", "Kabupaten/Kota", "Jumlah Desa Wisata", "Rata-rata Vi", "Desa Unggulan"]],
+                width="stretch",
+                hide_index=True,
+                height=430,
+                column_config={
+                    "Rank Wilayah": st.column_config.NumberColumn("Rank", format="%d"),
+                    "Jumlah Desa Wisata": st.column_config.NumberColumn("Desa", format="%d"),
+                    "Rata-rata Vi": st.column_config.ProgressColumn(
+                        "Rata-rata Vi",
+                        format="%.4f",
+                        min_value=0.0,
+                        max_value=1.0
+                    ),
+                }
+            )
+    else:
+        st.info("Pastikan kolom **Kabupaten/Kota** terpilih pada menu *Mapping Kolom Dataset* di panel kiri untuk menampilkan peta Provinsi Jawa Barat.")
 
     st.divider()
 
@@ -463,6 +593,8 @@ with tab1:
     buffer = BytesIO()
     with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
         df_hasil.to_excel(writer, index=False, sheet_name="Hasil_TOPSIS")
+        if not df_peta.empty:
+            df_peta.drop(columns=["lat", "lon"]).to_excel(writer, index=False, sheet_name="Rekap_KabKota_Jabar")
     st.download_button(
         label="📥 Download Laporan Hasil Perangkingan (.xlsx)",
         data=buffer.getvalue(),
