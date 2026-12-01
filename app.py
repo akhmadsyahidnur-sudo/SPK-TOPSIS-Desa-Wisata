@@ -3,23 +3,177 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.express as px
+import plotly.graph_objects as go
 from io import BytesIO
 
-# Konfigurasi Halaman
+# --- KONFIGURASI HALAMAN ---
 st.set_page_config(
-    page_title="SPK Desa Wisata Jawa Barat - TOPSIS",
+    page_title="SPK Desa Wisata Jawa Barat | TOPSIS",
     page_icon="🏞️",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-st.title("🏞️ Sistem Pendukung Keputusan Desa Wisata Terpadu Jawa Barat")
-st.markdown("Pemeringkatan Desa/Kelurahan Wisata menggunakan Metode **TOPSIS** *(Technique for Order of Preference by Similarity to Ideal Solution)*")
+# --- CUSTOM CSS UNTUK TAMPILAN MODERN ---
+st.markdown("""
+<style>
+    /* Import Font Inter */
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    html, body, [class*="css"] {
+        font-family: 'Inter', sans-serif;
+    }
+
+    /* Hero Banner */
+    .hero-box {
+        background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+        padding: 2rem 2.2rem;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        margin-bottom: 1.5rem;
+        color: #ffffff;
+    }
+    .hero-badge {
+        display: inline-block;
+        background: rgba(16, 185, 129, 0.2);
+        color: #34d399;
+        border: 1px solid rgba(52, 211, 153, 0.4);
+        padding: 0.25rem 0.75rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.75rem;
+    }
+    .hero-title {
+        font-size: 1.95rem;
+        font-weight: 800;
+        margin: 0 0 0.4rem 0;
+        line-height: 1.2;
+        color: #ffffff;
+    }
+    .hero-sub {
+        font-size: 0.95rem;
+        color: #cbd5e1;
+        margin: 0;
+    }
+
+    /* Metric KPI Cards */
+    .kpi-card {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 14px;
+        padding: 1.1rem 1.25rem;
+        transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .kpi-card:hover {
+        transform: translateY(-2px);
+        border-color: #10b981;
+    }
+    .kpi-label {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: #94a3b8;
+        font-weight: 600;
+        margin-bottom: 0.3rem;
+    }
+    .kpi-value {
+        font-size: 1.55rem;
+        font-weight: 800;
+        color: #10b981;
+        margin: 0;
+    }
+    .kpi-foot {
+        font-size: 0.82rem;
+        color: #cbd5e1;
+        margin-top: 0.25rem;
+    }
+
+    /* Podium Top 3 Cards */
+    .podium-card {
+        border-radius: 16px;
+        padding: 1.3rem 1.4rem;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        background: rgba(255, 255, 255, 0.02);
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 0.75rem;
+    }
+    .podium-1 {
+        border-top: 4px solid #f59e0b;
+        background: linear-gradient(180deg, rgba(245, 158, 11, 0.10) 0%, rgba(255, 255, 255, 0.02) 100%);
+    }
+    .podium-2 {
+        border-top: 4px solid #94a3b8;
+        background: linear-gradient(180deg, rgba(148, 163, 184, 0.10) 0%, rgba(255, 255, 255, 0.02) 100%);
+    }
+    .podium-3 {
+        border-top: 4px solid #d97706;
+        background: linear-gradient(180deg, rgba(217, 119, 6, 0.10) 0%, rgba(255, 255, 255, 0.02) 100%);
+    }
+    .podium-rank {
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        margin-bottom: 0.35rem;
+    }
+    .podium-name {
+        font-size: 1.3rem;
+        font-weight: 800;
+        margin: 0.1rem 0;
+    }
+    .podium-wilayah {
+        font-size: 0.85rem;
+        color: #94a3b8;
+        margin-bottom: 0.75rem;
+    }
+    .podium-score {
+        display: inline-block;
+        padding: 0.3rem 0.75rem;
+        border-radius: 8px;
+        background: rgba(16, 185, 129, 0.15);
+        color: #10b981;
+        font-weight: 700;
+        font-size: 0.92rem;
+    }
+    .podium-dist {
+        font-size: 0.78rem;
+        color: #94a3b8;
+        margin-top: 0.5rem;
+    }
+
+    /* Styling Tabs */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 8px;
+        background-color: rgba(148, 163, 184, 0.08);
+        padding: 6px;
+        border-radius: 12px;
+    }
+    .stTabs [data-baseweb="tab"] {
+        border-radius: 8px;
+        padding: 8px 16px;
+        font-weight: 600;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+# --- HERO HEADER ---
+st.markdown("""
+<div class="hero-box">
+    <div class="hero-badge">SISTEM PENDUKUNG KEPUTUSAN • METODE TOPSIS</div>
+    <h1 class="hero-title">🏞️ Pemeringkatan Desa Wisata Terpadu Jawa Barat</h1>
+    <p class="hero-sub">
+        Evaluasi multi-kriteria berbasis jarak solusi ideal positif (D⁺) dan negatif (D⁻) terhadap 498 Desa/Kelurahan Wisata Provinsi Jawa Barat.
+    </p>
+</div>
+""", unsafe_allow_html=True)
 
 # --- FUNGSI BACA EXCEL/CSV DENGAN DETEKSI HEADER OTOMATIS ---
 def load_dataset(source, is_csv=False):
     if is_csv:
         return pd.read_csv(source)
-    # Cek 15 baris pertama untuk melewati baris judul atas di Excel
     df_preview = pd.read_excel(source, header=None, nrows=15)
     header_row = 0
     for idx, row in df_preview.iterrows():
@@ -35,18 +189,22 @@ def load_dataset(source, is_csv=False):
 base_dir = os.path.dirname(os.path.abspath(__file__))
 default_excel = os.path.join(base_dir, "Dataset_Desa_Wisata_Jabar_2024.xlsx")
 
-st.sidebar.header("📂 1. Sumber Data")
+st.sidebar.markdown("## 🎛️ Panel Kontrol SPK")
+st.sidebar.caption("Atur sumber data, pemetaan kolom, dan simulasi bobot kriteria.")
+
+st.sidebar.markdown("### 📂 1. Sumber Dataset")
 uploaded_file = st.sidebar.file_uploader(
-    "Ganti / Upload Dataset Lain (.xlsx / .csv)",
-    type=["xlsx", "xls", "csv"]
+    "Upload Dataset Alternatif (.xlsx / .csv)",
+    type=["xlsx", "xls", "csv"],
+    label_visibility="collapsed"
 )
 
 if uploaded_file is not None:
     df_raw = load_dataset(uploaded_file, is_csv=uploaded_file.name.lower().endswith(".csv"))
-    st.sidebar.success(f"Memuat file upload: {uploaded_file.name}")
+    st.sidebar.success(f"Aktif: **{uploaded_file.name}**")
 elif os.path.exists(default_excel):
     df_raw = load_dataset(default_excel, is_csv=False)
-    st.sidebar.success("Terhubung: Dataset_Desa_Wisata_Jabar_2024.xlsx")
+    st.sidebar.success("Aktif: **Dataset_Desa_Wisata_Jabar_2024.xlsx**")
 else:
     st.error("File 'Dataset_Desa_Wisata_Jabar_2024.xlsx' tidak ditemukan di folder yang sama dengan app.py!")
     st.stop()
@@ -54,8 +212,6 @@ else:
 # Bersihkan kolom kosong
 df_raw = df_raw.loc[:, ~df_raw.columns.astype(str).str.startswith("Unnamed:")]
 all_cols = df_raw.columns.tolist()
-
-st.sidebar.header("⚙️ 2. Mapping Kolom Dataset")
 
 def guess_col(keywords, exclude=None, default_idx=0):
     exclude = exclude or []
@@ -66,25 +222,28 @@ def guess_col(keywords, exclude=None, default_idx=0):
                 return i
     return min(default_idx, len(all_cols) - 1)
 
-col_desa = st.sidebar.selectbox("Kolom Nama Desa/Kelurahan", all_cols, index=guess_col(["desa", "kelurahan", "nama"], exclude=["status", "kode"], default_idx=1))
-col_wilayah = st.sidebar.selectbox("Kolom Kab/Kota atau Kecamatan", all_cols, index=guess_col(["kab", "kota", "kecamatan", "wilayah"], default_idx=3))
-col_c1 = st.sidebar.selectbox("C1 - Ragam Wisata Alam (Benefit)", all_cols, index=guess_col(["alam"], default_idx=4))
-col_c2 = st.sidebar.selectbox("C2 - Ragam Wisata Buatan (Benefit)", all_cols, index=guess_col(["buatan"], default_idx=5))
-col_c3 = st.sidebar.selectbox("C3 - Ragam Wisata Budaya & Tradisi (Benefit)", all_cols, index=guess_col(["budaya", "tradisi"], default_idx=6))
-col_c4 = st.sidebar.selectbox("C4 - Status Desa Wisata (Benefit)", all_cols, index=guess_col(["status"], default_idx=7))
+with st.sidebar.expander("⚙️ 2. Mapping Kolom Dataset", expanded=False):
+    col_desa = st.selectbox("Nama Desa/Kelurahan", all_cols, index=guess_col(["desa", "kelurahan", "nama"], exclude=["status", "kode"], default_idx=1))
+    col_wilayah = st.selectbox("Kabupaten/Kota / Kecamatan", all_cols, index=guess_col(["kab", "kota", "kecamatan", "wilayah"], default_idx=3))
+    col_c1 = st.selectbox("C1 - Wisata Alam (Benefit)", all_cols, index=guess_col(["alam"], default_idx=4))
+    col_c2 = st.selectbox("C2 - Wisata Buatan (Benefit)", all_cols, index=guess_col(["buatan"], default_idx=5))
+    col_c3 = st.selectbox("C3 - Wisata Budaya (Benefit)", all_cols, index=guess_col(["budaya", "tradisi"], default_idx=6))
+    col_c4 = st.selectbox("C4 - Status Desa (Benefit)", all_cols, index=guess_col(["status"], default_idx=7))
 
-st.sidebar.header("⚖️ 3. Bobot Kriteria (%)")
-w1 = st.sidebar.slider("Bobot C1 (Wisata Alam)", 0, 100, 35)
-w2 = st.sidebar.slider("Bobot C2 (Wisata Buatan)", 0, 100, 20)
-w3 = st.sidebar.slider("Bobot C3 (Wisata Budaya)", 0, 100, 25)
-w4 = st.sidebar.slider("Bobot C4 (Status Desa)", 0, 100, 20)
+st.sidebar.markdown("### ⚖️ 3. Simulasi Bobot Kriteria")
+w1 = st.sidebar.slider("C1 • Ragam Wisata Alam (%)", 0, 100, 35)
+w2 = st.sidebar.slider("C2 • Ragam Wisata Buatan (%)", 0, 100, 20)
+w3 = st.sidebar.slider("C3 • Ragam Wisata Budaya (%)", 0, 100, 25)
+w4 = st.sidebar.slider("C4 • Status Desa Wisata (%)", 0, 100, 20)
 
 total_w = w1 + w2 + w3 + w4
 if total_w == 0:
     st.error("Total bobot tidak boleh 0%!")
     st.stop()
-elif total_w != 100:
-    st.sidebar.warning(f"Total bobot saat ini {total_w}%. Sistem otomatis menormalisasi proporsi bobot ke 100%.")
+elif total_w == 100:
+    st.sidebar.info(f"✅ Total Bobot Ideal: **{total_w}%**")
+else:
+    st.sidebar.warning(f"⚠️ Total Bobot: **{total_w}%** (Otomatis dinormalisasi ke 100%)")
 
 weights = np.array([w1, w2, w3, w4], dtype=float) / total_w
 
@@ -93,7 +252,6 @@ df_calc = df_raw[[col_desa, col_wilayah, col_c1, col_c2, col_c3, col_c4]].copy()
 df_calc.columns = ["Desa/Kelurahan", "Wilayah", "C1_Alam", "C2_Buatan", "C3_Budaya", "C4_Status"]
 df_calc = df_calc.dropna(subset=["Desa/Kelurahan"]).reset_index(drop=True)
 
-# Konversi otomatis jika Status Desa masih berupa teks (Rintisan/Berkembang/Maju/Mandiri)
 status_map = {"rintisan": 1, "berkembang": 2, "maju": 3, "mandiri": 4}
 if df_calc["C4_Status"].dtype == object:
     df_calc["C4_Status"] = (
@@ -103,7 +261,6 @@ if df_calc["C4_Status"].dtype == object:
 for c in ["C1_Alam", "C2_Buatan", "C3_Budaya", "C4_Status"]:
     df_calc[c] = pd.to_numeric(df_calc[c], errors="coerce")
 
-# Buang baris sisa sub-header/total yang bukan angka
 df_calc = df_calc.dropna(subset=["C1_Alam", "C2_Buatan", "C3_Budaya", "C4_Status"]).reset_index(drop=True)
 
 # --- PERHITUNGAN TOPSIS ---
@@ -129,89 +286,231 @@ D_neg = np.sqrt(((Y - A_neg) ** 2).sum(axis=1))
 denom_v = D_pos + D_neg
 V = np.where(denom_v == 0, 0, D_neg / denom_v)
 
-# Susun DataFrame Hasil Akhir
-df_hasil = df_calc[["Desa/Kelurahan", "Wilayah"]].copy()
+# Susun DataFrame Hasil Akhir Lengkap
+df_hasil = df_calc.copy()
 df_hasil["D+ (Ideal Positif)"] = np.round(D_pos, 4)
 df_hasil["D- (Ideal Negatif)"] = np.round(D_neg, 4)
 df_hasil["Nilai Preferensi (Vi)"] = np.round(V, 4)
 df_hasil = df_hasil.sort_values(by="Nilai Preferensi (Vi)", ascending=False).reset_index(drop=True)
 df_hasil.insert(0, "Peringkat", df_hasil.index + 1)
 
-# --- TAMPILAN UTAMA (TABS) ---
-tab1, tab2, tab3, tab4 = st.tabs([
-    "🏆 Hasil Perangkingan",
-    "📊 Data Awal (X)",
+# --- KPI SUMMARY CARDS ---
+total_data = len(df_hasil)
+avg_vi = df_hasil["Nilai Preferensi (Vi)"].mean()
+top1 = df_hasil.iloc[0]
+jumlah_wilayah = df_hasil["Wilayah"].nunique()
+
+k1, k2, k3, k4 = st.columns(4)
+with k1:
+    st.markdown(f"""
+    <div class="kpi-card">
+        <div class="kpi-label">Total Alternatif</div>
+        <div class="kpi-value">{total_data}</div>
+        <div class="kpi-foot">Desa/Kelurahan Wisata</div>
+    </div>""", unsafe_allow_html=True)
+with k2:
+    st.markdown(f"""
+    <div class="kpi-card">
+        <div class="kpi-label">Cakupan Wilayah</div>
+        <div class="kpi-value">{jumlah_wilayah}</div>
+        <div class="kpi-foot">Wilayah Administratif</div>
+    </div>""", unsafe_allow_html=True)
+with k3:
+    st.markdown(f"""
+    <div class="kpi-card">
+        <div class="kpi-label">Peringkat #1 Terbaik</div>
+        <div class="kpi-value" style="font-size:1.35rem;">{top1['Desa/Kelurahan']}</div>
+        <div class="kpi-foot">{top1['Wilayah']} • Vi = {top1['Nilai Preferensi (Vi)']:.4f}</div>
+    </div>""", unsafe_allow_html=True)
+with k4:
+    st.markdown(f"""
+    <div class="kpi-card">
+        <div class="kpi-label">Rata-Rata Skor Vi</div>
+        <div class="kpi-value">{avg_vi:.4f}</div>
+        <div class="kpi-foot">Rentang 0.0000 – 1.0000</div>
+    </div>""", unsafe_allow_html=True)
+
+st.write("")
+
+# --- TABS UTAMA ---
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
+    "🏆 Dashboard & Peringkat",
+    "📊 Matriks Awal (X)",
     "📐 Normalisasi (R) & Terbobot (Y)",
-    "🎯 Solusi Ideal & Jarak (D+/D-)"
+    "🎯 Solusi Ideal & Jarak (D⁺/D⁻)",
+    "📘 Metodologi & Rumus"
 ])
 
 with tab1:
-    total_data = len(df_hasil)
-    st.subheader("Ringkasan Hasil Pemeringkatan")
-    col_m1, col_m2, col_m3 = st.columns(3)
-    col_m1.metric("Total Alternatif", f"{total_data} Desa")
-    col_m2.metric("Peringkat #1", df_hasil.loc[0, "Desa/Kelurahan"], f"Vi = {df_hasil.loc[0, 'Nilai Preferensi (Vi)']:.4f}")
-    col_m3.metric("Wilayah Peringkat #1", df_hasil.loc[0, "Wilayah"])
+    # --- PODIUM TOP 3 ---
+    st.markdown("### 🥇 Podium 3 Besar Desa Wisata Terbaik")
+    p_cols = st.columns(3)
+    medals = [("🥇 PERINGKAT #1", "podium-1", "#f59e0b"), ("🥈 PERINGKAT #2", "podium-2", "#94a3b8"), ("🥉 PERINGKAT #3", "podium-3", "#d97706")]
+    for idx in range(min(3, total_data)):
+        row = df_hasil.iloc[idx]
+        label, css_cls, color_hex = medals[idx]
+        with p_cols[idx]:
+            st.markdown(f"""
+            <div class="podium-card {css_cls}">
+                <div class="podium-rank" style="color:{color_hex};">{label}</div>
+                <div class="podium-name">{row['Desa/Kelurahan']}</div>
+                <div class="podium-wilayah">📍 {row['Wilayah']}</div>
+                <div class="podium-score">Preferensi Vi = {row['Nilai Preferensi (Vi)']:.4f}</div>
+                <div class="podium-dist">D⁺ = {row['D+ (Ideal Positif)']:.4f} &nbsp;|&nbsp; D⁻ = {row['D- (Ideal Negatif)']:.4f}</div>
+            </div>
+            """, unsafe_allow_html=True)
 
-    if total_data > 1:
-        top_n = st.slider("Jumlah Desa pada Grafik Batang:", 1, total_data, min(15, total_data))
-    else:
-        top_n = total_data
+    st.divider()
 
-    fig = px.bar(
-        df_hasil.head(top_n),
-        x="Nilai Preferensi (Vi)",
-        y="Desa/Kelurahan",
-        color="Wilayah",
-        orientation="h",
-        text="Nilai Preferensi (Vi)",
-        title=f"Top {top_n} dari {total_data} Desa Wisata Berdasarkan Nilai Preferensi TOPSIS (Vi)"
+    # --- GRAFIK INTERAKTIF (2 KOLOM) ---
+    col_chart1, col_chart2 = st.columns([1.45, 1])
+
+    with col_chart1:
+        st.markdown("### 📈 Grafik Peringkat Nilai Preferensi (Vi)")
+        top_n = st.slider("Tampilkan Top-N Desa pada Grafik:", 5, total_data, min(15, total_data))
+        fig_bar = px.bar(
+            df_hasil.head(top_n),
+            x="Nilai Preferensi (Vi)",
+            y="Desa/Kelurahan",
+            color="Nilai Preferensi (Vi)",
+            color_continuous_scale="Tealgrn",
+            orientation="h",
+            text="Nilai Preferensi (Vi)",
+            hover_data=["Wilayah", "D+ (Ideal Positif)", "D- (Ideal Negatif)"]
+        )
+        fig_bar.update_traces(texttemplate="%{text:.4f}", textposition="outside")
+        fig_bar.update_layout(
+            yaxis=dict(autorange="reversed", title=""),
+            xaxis=dict(title="Nilai Preferensi (Vi)", range=[0, 1.12]),
+            coloraxis_showscale=False,
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            height=max(420, top_n * 26),
+            margin=dict(l=10, r=20, t=20, b=20)
+        )
+        st.plotly_chart(fig_bar, width="stretch")
+
+    with col_chart2:
+        st.markdown("### 🕸️ Profil Kriteria Top 5 Desa")
+        st.caption("Perbandingan skor mentah 4 kriteria unggulan pada 5 peringkat teratas.")
+        categories = ["Wisata Alam", "Wisata Buatan", "Wisata Budaya", "Status Desa"]
+        fig_radar = go.Figure()
+        palette = ["#10b981", "#3b82f6", "#f59e0b", "#ec4899", "#8b5cf6"]
+        for i in range(min(5, total_data)):
+            r_data = df_hasil.iloc[i]
+            vals = [r_data["C1_Alam"], r_data["C2_Buatan"], r_data["C3_Budaya"], r_data["C4_Status"]]
+            fig_radar.add_trace(go.Scatterpolar(
+                r=vals + [vals[0]],
+                theta=categories + [categories[0]],
+                fill="toself",
+                name=f"#{i+1} {r_data['Desa/Kelurahan']}",
+                line=dict(color=palette[i % len(palette)], width=2),
+                opacity=0.65
+            ))
+        fig_radar.update_layout(
+            polar=dict(
+                bgcolor="rgba(0,0,0,0)",
+                radialaxis=dict(visible=True, gridcolor="rgba(148,163,184,0.25)"),
+                angularaxis=dict(gridcolor="rgba(148,163,184,0.25)")
+            ),
+            paper_bgcolor="rgba(0,0,0,0)",
+            legend=dict(orientation="h", yanchor="bottom", y=-0.28, xanchor="center", x=0.5),
+            height=430,
+            margin=dict(l=30, r=30, t=30, b=40)
+        )
+        st.plotly_chart(fig_radar, width="stretch")
+
+    st.divider()
+
+    # --- TABEL PERINGKAT LENGKAP DENGAN FILTER & PROGRESS BAR ---
+    st.markdown(f"### 📋 Tabel Peringkat Lengkap ({total_data} Desa/Kelurahan)")
+    f_col1, f_col2 = st.columns([2, 1])
+    with f_col1:
+        search_q = st.text_input("🔍 Cari Nama Desa/Kelurahan:", placeholder="Ketik nama desa... (misal: Mekarharja)")
+    with f_col2:
+        wilayah_list = ["Semua Wilayah"] + sorted(df_hasil["Wilayah"].astype(str).unique().tolist())
+        selected_wilayah = st.selectbox("📍 Filter Wilayah:", wilayah_list)
+
+    df_show = df_hasil.copy()
+    if search_q:
+        df_show = df_show[df_show["Desa/Kelurahan"].astype(str).str.contains(search_q, case=False, na=False)]
+    if selected_wilayah != "Semua Wilayah":
+        df_show = df_show[df_show["Wilayah"].astype(str) == selected_wilayah]
+
+    st.dataframe(
+        df_show,
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "Peringkat": st.column_config.NumberColumn("🏆 Rank", format="%d"),
+            "C1_Alam": st.column_config.NumberColumn("C1 Alam", format="%d"),
+            "C2_Buatan": st.column_config.NumberColumn("C2 Buatan", format="%d"),
+            "C3_Budaya": st.column_config.NumberColumn("C3 Budaya", format="%d"),
+            "C4_Status": st.column_config.NumberColumn("C4 Status", format="%d"),
+            "D+ (Ideal Positif)": st.column_config.NumberColumn("Jarak D⁺", format="%.4f"),
+            "D- (Ideal Negatif)": st.column_config.NumberColumn("Jarak D⁻", format="%.4f"),
+            "Nilai Preferensi (Vi)": st.column_config.ProgressColumn(
+                "Nilai Preferensi (Vi)",
+                help="Skor kedekatan relatif terhadap solusi ideal positif (0.0000 - 1.0000)",
+                format="%.4f",
+                min_value=0.0,
+                max_value=1.0,
+            ),
+        }
     )
-    fig.update_layout(yaxis=dict(autorange="reversed"), height=max(450, top_n * 24))
-    st.plotly_chart(fig, width="stretch")
-
-    st.subheader(f"Tabel Peringkat Lengkap ({total_data} Desa)")
-    search_q = st.text_input("🔍 Cari Nama Desa atau Kabupaten/Kota:")
-    df_show = df_hasil[
-        df_hasil["Desa/Kelurahan"].astype(str).str.contains(search_q, case=False, na=False) |
-        df_hasil["Wilayah"].astype(str).str.contains(search_q, case=False, na=False)
-    ] if search_q else df_hasil
-    st.dataframe(df_show, width="stretch", hide_index=True)
 
     # Export ke Excel
     buffer = BytesIO()
     with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
         df_hasil.to_excel(writer, index=False, sheet_name="Hasil_TOPSIS")
     st.download_button(
-        label="📥 Download Hasil Perangkingan (.xlsx)",
+        label="📥 Download Laporan Hasil Perangkingan (.xlsx)",
         data=buffer.getvalue(),
-        file_name="Hasil_SPK_TOPSIS_Desa_Wisata.xlsx",
+        file_name="Hasil_SPK_TOPSIS_Desa_Wisata_Jabar.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
 
 with tab2:
-    st.subheader("Matriks Keputusan Awal (X)")
-    st.dataframe(df_calc, width="stretch")
+    st.markdown("### 📊 Matriks Keputusan Awal ($X$)")
+    st.caption("Data kriteria mentah setelah pra-pemrosesan dan konversi skala numerik.")
+    st.dataframe(df_calc, width="stretch", hide_index=True)
 
 with tab3:
-    st.subheader("1. Matriks Normalisasi (R)")
-    df_R = pd.DataFrame(np.round(R, 4), columns=["R1_Alam", "R2_Buatan", "R3_Budaya", "R4_Status"])
+    st.markdown("### 📐 Tahap 1: Matriks Normalisasi Euclidean ($R$)")
+    df_R = pd.DataFrame(np.round(R, 4), columns=["R1 (Alam)", "R2 (Buatan)", "R3 (Budaya)", "R4 (Status)"])
+    df_R.insert(0, "Wilayah", df_calc["Wilayah"])
     df_R.insert(0, "Desa/Kelurahan", df_calc["Desa/Kelurahan"])
-    st.dataframe(df_R, width="stretch")
+    st.dataframe(df_R, width="stretch", hide_index=True)
 
-    st.subheader("2. Matriks Normalisasi Terbobot (Y)")
-    df_Y = pd.DataFrame(np.round(Y, 4), columns=["Y1_Alam", "Y2_Buatan", "Y3_Budaya", "Y4_Status"])
+    st.markdown("### ⚖️ Tahap 2: Matriks Normalisasi Terbobot ($Y$)")
+    df_Y = pd.DataFrame(np.round(Y, 4), columns=["Y1 (Alam)", "Y2 (Buatan)", "Y3 (Budaya)", "Y4 (Status)"])
+    df_Y.insert(0, "Wilayah", df_calc["Wilayah"])
     df_Y.insert(0, "Desa/Kelurahan", df_calc["Desa/Kelurahan"])
-    st.dataframe(df_Y, width="stretch")
+    st.dataframe(df_Y, width="stretch", hide_index=True)
 
 with tab4:
-    st.subheader("Solusi Ideal Positif (A+) dan Negatif (A-)")
+    st.markdown("### 🎯 Tahap 3: Solusi Ideal Positif ($A^+$) dan Negatif ($A^-$)")
     df_ideal = pd.DataFrame(
         [np.round(A_pos, 4), np.round(A_neg, 4)],
-        index=["A+ (Ideal Positif)", "A- (Ideal Negatif)"],
-        columns=["C1_Alam", "C2_Buatan", "C3_Budaya", "C4_Status"]
+        index=["A⁺ (Solusi Ideal Positif - Max)", "A⁻ (Solusi Ideal Negatif - Min)"],
+        columns=["C1 • Wisata Alam", "C2 • Wisata Buatan", "C3 • Wisata Budaya", "C4 • Status Desa"]
     )
     st.dataframe(df_ideal, width="stretch")
 
-    st.subheader("Jarak Solusi Ideal (D+ dan D-)")
-    st.dataframe(df_hasil[["Peringkat", "Desa/Kelurahan", "Wilayah", "D+ (Ideal Positif)", "D- (Ideal Negatif)", "Nilai Preferensi (Vi)"]], width="stretch", hide_index=True)
+    st.markdown("### 📏 Tahap 4 & 5: Jarak Solusi Ideal ($D^+$, $D^-$) dan Preferensi ($V_i$)")
+    st.dataframe(
+        df_hasil[["Peringkat", "Desa/Kelurahan", "Wilayah", "D+ (Ideal Positif)", "D- (Ideal Negatif)", "Nilai Preferensi (Vi)"]],
+        width="stretch",
+        hide_index=True
+    )
+
+with tab5:
+    st.markdown("### 📘 Alur Matematis Metode TOPSIS")
+    st.markdown("""
+    Metode **TOPSIS** *(Technique for Order of Preference by Similarity to Ideal Solution)* memilih alternatif terbaik yang memiliki **jarak terdekat dari solusi ideal positif ($A^+$)** dan **jarak terjauh dari solusi ideal negatif ($A^-$)**.
+    """)
+    st.latex(r"1.\ \text{Normalisasi Matriks } (r_{ij}) = \frac{x_{ij}}{\sqrt{\sum_{i=1}^{m} x_{ij}^2}}")
+    st.latex(r"2.\ \text{Normalisasi Terbobot } (y_{ij}) = w_j \cdot r_{ij}")
+    st.latex(r"3.\ \text{Solusi Ideal Positif } (A^+) = \{\max_i y_{ij}\}, \quad \text{Negatif } (A^-) = \{\min_i y_{ij}\} \quad (\text{Kriteria Benefit})")
+    st.latex(r"4.\ \text{Jarak Solusi Ideal: } D_i^+ = \sqrt{\sum_{j=1}^{n} (y_{ij} - A_j^+)^2}, \quad D_i^- = \sqrt{\sum_{j=1}^{n} (y_{ij} - A_j^-)^2}")
+    st.latex(r"5.\ \text{Nilai Preferensi Akhir } (V_i) = \frac{D_i^-}{D_i^+ + D_i^-}, \quad 0 \le V_i \le 1")
