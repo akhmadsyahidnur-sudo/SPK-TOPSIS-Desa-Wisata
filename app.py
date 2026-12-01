@@ -440,8 +440,8 @@ with tab1:
 
         map_col1, map_col2 = st.columns([1.45, 1])
         with map_col1:
-            fig_map = px.scatter_mapbox(
-                df_peta,
+            map_kwargs = dict(
+                data_frame=df_peta,
                 lat="lat",
                 lon="lon",
                 size=metrik_peta,
@@ -460,9 +460,13 @@ with tab1:
                 size_max=34,
                 zoom=7.2,
                 center={"lat": -6.95, "lon": 107.65},
-                mapbox_style="open-street-map",
                 height=470
             )
+            if hasattr(px, "scatter_map"):
+                fig_map = px.scatter_map(**map_kwargs, map_style="open-street-map")
+            else:
+                fig_map = px.scatter_mapbox(**map_kwargs, mapbox_style="open-street-map")
+
             fig_map.update_layout(
                 margin=dict(l=0, r=0, t=0, b=0),
                 coloraxis_colorbar=dict(title=metrik_peta)
