@@ -60,6 +60,20 @@ def normalize_kabkota(name):
         return f"KOTA {s}"
     return s
 
+def get_dominant_category(row):
+    scores = {
+        "🌿 Wisata Alam": row["C1_Alam"],
+        "🎡 Wisata Buatan": row["C2_Buatan"],
+        "🎭 Wisata Budaya": row["C3_Budaya"],
+    }
+    max_val = max(scores.values())
+    if max_val <= 0:
+        return "Belum Terkategori"
+    top_cats = [k for k, v in scores.items() if v == max_val]
+    if len(top_cats) > 1:
+        return "✨ Terpadu (Seimbang)"
+    return top_cats[0]
+
 # --- CUSTOM CSS UNTUK TAMPILAN MODERN ---
 st.markdown("""
 <style>
@@ -133,6 +147,34 @@ st.markdown("""
         margin-top: 0.25rem;
     }
 
+    /* Kartu Kategori Wisata */
+    .cat-card {
+        border-radius: 14px;
+        padding: 1.15rem 1.3rem;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        background: rgba(255, 255, 255, 0.025);
+        margin-bottom: 0.6rem;
+    }
+    .cat-alam { border-left: 5px solid #10b981; }
+    .cat-buatan { border-left: 5px solid #3b82f6; }
+    .cat-budaya { border-left: 5px solid #f59e0b; }
+    .cat-title {
+        font-size: 0.9rem;
+        font-weight: 700;
+        margin-bottom: 0.35rem;
+    }
+    .cat-main-num {
+        font-size: 1.65rem;
+        font-weight: 800;
+        line-height: 1.15;
+    }
+    .cat-sub-info {
+        font-size: 0.82rem;
+        color: #94a3b8;
+        margin-top: 0.3rem;
+    }
+
+    /* Podium Top 3 Cards */
     .podium-card {
         border-radius: 16px;
         padding: 1.3rem 1.4rem;
@@ -293,6 +335,8 @@ df_calc.columns = ["Desa/Kelurahan", "Wilayah", "C1_Alam", "C2_Buatan", "C3_Buda
 df_calc = df_calc.dropna(subset=["Desa/Kelurahan"]).reset_index(drop=True)
 
 status_map = {"rintisan": 1, "berkembang": 2, "maju": 3, "mandiri": 4}
+reverse_status_map = {1: "Rintisan", 2: "Berkembang", 3: "Maju", 4: "Mandiri"}
+
 if df_calc["C4_Status"].dtype == object:
     df_calc["C4_Status"] = (
         df_calc["C4_Status"].astype(str).str.lower().str.strip().map(status_map).fillna(df_calc["C4_Status"])
@@ -328,6 +372,8 @@ V = np.where(denom_v == 0, 0, D_neg / denom_v)
 
 # Susun DataFrame Hasil Akhir Lengkap
 df_hasil = df_calc.copy()
+df_hasil["Kategori Dominan"] = df_hasil.apply(get_dominant_category, axis=1)
+df_hasil["Status Desa"] = df_hasil["C4_Status"].astype(int).map(reverse_status_map).fillna("Lainnya")
 df_hasil["D+ (Ideal Positif)"] = np.round(D_pos, 4)
 df_hasil["D- (Ideal Negatif)"] = np.round(D_neg, 4)
 df_hasil["Nilai Preferensi (Vi)"] = np.round(V, 4)
@@ -406,6 +452,121 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
 ])
 
 with tab1:
+    # --- REKAPITULASI KATEGORI WISATA & STATUS DESA ---
+    st.markdown("### 🗂️ Jumlah & Sebaran Kategori Wisata Jawa Barat")
+    desa_alam = int((df_hasil["C1_Alam"] > 0).sum())
+    desa_buatan = int((df_hasil["C2_Buatan"] > 0).sum())
+    desa_budaya = int((df_hasil["C3_Budaya"] > 0).sum())
+
+    ragam_alam = int(df_hasil["C1_Alam"].sum())
+    ragam_buatan = int(df_hasil["C2_Buatan"].sum())
+    ragam_budaya = int(df_hasil["C3_Budaya"].sum())
+
+    c_cat1, c_cat2, c_cat3 = st.columns(3)
+    with c_cat1:
+        pct_alam = (desa_alam / total_data * 100) if total_data else 0
+        st.markdown(f"""
+        <div class="cat-card cat-alam">
+            <div class="cat-title" style="color:#10b981;">🌿 KATEGORI WISATA ALAM (C1)</div>
+            <div class="cat-main-num">{desa_alam} Desa <span style="font-size:0.95rem; font-weight:600; color:#94a3b8;">({pct_alam:.1f}%)</span></div>
+            <div class="cat-sub-info">Total Ragam Potensi Alam: <b>{ragam_alam:,}</b> • Rata-rata: <b>{df_hasil['C1_Alam'].mean():.2f}</b>/desa</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with c_cat2:
+        pct_buatan = (desa_buatan / total_data * 100) if total_data else 0
+        st.markdown(f"""
+        <div class="cat-card cat-buatan">
+            <div class="cat-title" style="color:#3b82f6;">🎡 KATEGORI WISATA BUATAN (C2)</div>
+            <div class="cat-main-num">{desa_buatan} Desa <span style="font-size:0.95rem; font-weight:600; color:#94a3b8;">({pct_buatan:.1f}%)</span></div>
+            <div class="cat-sub-info">Total Ragam Potensi Buatan: <b>{ragam_buatan:,}</b> • Rata-rata: <b>{df_hasil['C2_Buatan'].mean():.2f}</b>/desa</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with c_cat3:
+        pct_budaya = (desa_budaya / total_data * 100) if total_data else 0
+        st.markdown(f"""
+        <div class="cat-card cat-budaya">
+            <div class="cat-title" style="color:#f59e0b;">🎭 KATEGORI WISATA BUDAYA & TRADISI (C3)</div>
+            <div class="cat-main-num">{desa_budaya} Desa <span style="font-size:0.95rem; font-weight:600; color:#94a3b8;">({pct_budaya:.1f}%)</span></div>
+            <div class="cat-sub-info">Total Ragam Potensi Budaya: <b>{ragam_budaya:,}</b> • Rata-rata: <b>{df_hasil['C3_Budaya'].mean():.2f}</b>/desa</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    # Grafik Perbandingan Kategori Wisata & Klasifikasi Status Desa
+    g_cat1, g_cat2 = st.columns([1.2, 1])
+    with g_cat1:
+        df_kat_summary = pd.DataFrame({
+            "Kategori Wisata": ["Wisata Alam", "Wisata Buatan", "Wisata Budaya & Tradisi"],
+            "Jumlah Desa Memiliki": [desa_alam, desa_buatan, desa_budaya],
+            "Total Ragam Wisata": [ragam_alam, ragam_buatan, ragam_budaya]
+        })
+        df_kat_melt = df_kat_summary.melt(
+            id_vars="Kategori Wisata",
+            value_vars=["Jumlah Desa Memiliki", "Total Ragam Wisata"],
+            var_name="Metrik",
+            value_name="Jumlah"
+        )
+        fig_kat = px.bar(
+            df_kat_melt,
+            x="Kategori Wisata",
+            y="Jumlah",
+            color="Metrik",
+            barmode="group",
+            text="Jumlah",
+            color_discrete_map={
+                "Jumlah Desa Memiliki": "#10b981",
+                "Total Ragam Wisata": "#3b82f6"
+            },
+            title="Perbandingan Jumlah Desa & Total Ragam per Kategori Wisata"
+        )
+        fig_kat.update_traces(textposition="outside")
+        fig_kat.update_layout(
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            xaxis_title="",
+            yaxis_title="Jumlah",
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+            height=340,
+            margin=dict(l=10, r=10, t=50, b=10)
+        )
+        st.plotly_chart(fig_kat, width="stretch")
+
+    with g_cat2:
+        status_order = ["Mandiri", "Maju", "Berkembang", "Rintisan"]
+        df_status_cnt = (
+            df_hasil["Status Desa"]
+            .value_counts()
+            .reindex(status_order)
+            .dropna()
+            .reset_index()
+        )
+        df_status_cnt.columns = ["Status Desa", "Jumlah Desa"]
+        fig_status = px.pie(
+            df_status_cnt,
+            names="Status Desa",
+            values="Jumlah Desa",
+            hole=0.52,
+            color="Status Desa",
+            color_discrete_map={
+                "Mandiri": "#10b981",
+                "Maju": "#3b82f6",
+                "Berkembang": "#f59e0b",
+                "Rintisan": "#94a3b8"
+            },
+            title="Proporsi Klasifikasi Status Desa Wisata (C4)"
+        )
+        fig_status.update_traces(textinfo="label+value+percent")
+        fig_status.update_layout(
+            paper_bgcolor="rgba(0,0,0,0)",
+            showlegend=False,
+            height=340,
+            margin=dict(l=10, r=10, t=50, b=10)
+        )
+        st.plotly_chart(fig_status, width="stretch")
+
+    st.divider()
+
     # --- PODIUM TOP 3 ---
     st.markdown("### 🥇 Podium 3 Besar Desa Wisata Terbaik")
     p_cols = st.columns(3)
@@ -418,7 +579,7 @@ with tab1:
             <div class="podium-card {css_cls}">
                 <div class="podium-rank" style="color:{color_hex};">{label}</div>
                 <div class="podium-name">{row['Desa/Kelurahan']}</div>
-                <div class="podium-wilayah">📍 {row['Wilayah']}</div>
+                <div class="podium-wilayah">📍 {row['Wilayah']} • {row['Status Desa']}</div>
                 <div class="podium-score">Preferensi Vi = {row['Nilai Preferensi (Vi)']:.4f}</div>
                 <div class="podium-dist">D⁺ = {row['D+ (Ideal Positif)']:.4f} &nbsp;|&nbsp; D⁻ = {row['D- (Ideal Negatif)']:.4f}</div>
             </div>
@@ -510,7 +671,7 @@ with tab1:
             color_continuous_scale="Tealgrn",
             orientation="h",
             text="Nilai Preferensi (Vi)",
-            hover_data=["Wilayah", "D+ (Ideal Positif)", "D- (Ideal Negatif)"]
+            hover_data=["Wilayah", "Kategori Dominan", "Status Desa", "D+ (Ideal Positif)", "D- (Ideal Negatif)"]
         )
         fig_bar.update_traces(texttemplate="%{text:.4f}", textposition="outside")
         fig_bar.update_layout(
@@ -556,23 +717,39 @@ with tab1:
 
     st.divider()
 
-    # --- TABEL PERINGKAT LENGKAP DENGAN FILTER & PROGRESS BAR ---
+    # --- TABEL PERINGKAT LENGKAP DENGAN FILTER KATEGORI & PROGRESS BAR ---
     st.markdown(f"### 📋 Tabel Peringkat Lengkap ({total_data} Desa/Kelurahan)")
-    f_col1, f_col2 = st.columns([2, 1])
+    f_col1, f_col2, f_col3, f_col4 = st.columns([1.4, 1, 1, 1])
     with f_col1:
-        search_q = st.text_input("🔍 Cari Nama Desa/Kelurahan:", placeholder="Ketik nama desa... (misal: Mekarharja)")
+        search_q = st.text_input("🔍 Cari Nama Desa:", placeholder="Ketik nama desa...")
     with f_col2:
         wilayah_list = ["Semua Wilayah"] + sorted(df_hasil["Wilayah"].astype(str).unique().tolist())
         selected_wilayah = st.selectbox("📍 Filter Wilayah:", wilayah_list)
+    with f_col3:
+        kat_list = ["Semua Kategori"] + sorted(df_hasil["Kategori Dominan"].unique().tolist())
+        selected_kat = st.selectbox("🗂️ Kategori Dominan:", kat_list)
+    with f_col4:
+        stat_list = ["Semua Status"] + [s for s in ["Mandiri", "Maju", "Berkembang", "Rintisan"] if s in df_hasil["Status Desa"].values]
+        selected_stat = st.selectbox("🏅 Status Desa:", stat_list)
 
     df_show = df_hasil.copy()
     if search_q:
         df_show = df_show[df_show["Desa/Kelurahan"].astype(str).str.contains(search_q, case=False, na=False)]
     if selected_wilayah != "Semua Wilayah":
         df_show = df_show[df_show["Wilayah"].astype(str) == selected_wilayah]
+    if selected_kat != "Semua Kategori":
+        df_show = df_show[df_show["Kategori Dominan"] == selected_kat]
+    if selected_stat != "Semua Status":
+        df_show = df_show[df_show["Status Desa"] == selected_stat]
+
+    cols_display = [
+        "Peringkat", "Desa/Kelurahan", "Wilayah", "Kategori Dominan", "Status Desa",
+        "C1_Alam", "C2_Buatan", "C3_Budaya", "C4_Status",
+        "D+ (Ideal Positif)", "D- (Ideal Negatif)", "Nilai Preferensi (Vi)"
+    ]
 
     st.dataframe(
-        df_show,
+        df_show[cols_display],
         width="stretch",
         hide_index=True,
         column_config={
@@ -580,7 +757,7 @@ with tab1:
             "C1_Alam": st.column_config.NumberColumn("C1 Alam", format="%d"),
             "C2_Buatan": st.column_config.NumberColumn("C2 Buatan", format="%d"),
             "C3_Budaya": st.column_config.NumberColumn("C3 Budaya", format="%d"),
-            "C4_Status": st.column_config.NumberColumn("C4 Status", format="%d"),
+            "C4_Status": st.column_config.NumberColumn("Skor C4", format="%d"),
             "D+ (Ideal Positif)": st.column_config.NumberColumn("Jarak D⁺", format="%.4f"),
             "D- (Ideal Negatif)": st.column_config.NumberColumn("Jarak D⁻", format="%.4f"),
             "Nilai Preferensi (Vi)": st.column_config.ProgressColumn(
@@ -596,7 +773,8 @@ with tab1:
     # Export ke Excel
     buffer = BytesIO()
     with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
-        df_hasil.to_excel(writer, index=False, sheet_name="Hasil_TOPSIS")
+        df_hasil[cols_display].to_excel(writer, index=False, sheet_name="Hasil_TOPSIS")
+        df_kat_summary.to_excel(writer, index=False, sheet_name="Statistik_Kategori")
         if not df_peta.empty:
             df_peta.drop(columns=["lat", "lon"]).to_excel(writer, index=False, sheet_name="Rekap_KabKota_Jabar")
     st.download_button(
