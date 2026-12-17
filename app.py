@@ -1548,7 +1548,7 @@ elif selected_page == "Method":
 
     with m_tab2:
         st.markdown("### 🧮 Audit & Simulasi Hitung Manual Langkah-demi-Langkah")
-        st.caption("Pilih salah satu alternatif untuk melihat substitusi angka nyata di setiap tahapan TOPSIS (berguna untuk verifikasi laporan & tanya-jawab dosen).")
+        st.caption("Pilih salah satu alternatif untuk melihat substitusi angka nyata di setiap tahapan TOPSIS (berguna untuk verifikasi laporan & perhitungan manual).")
 
         label_list = [f"#{int(r['Rank TOPSIS'])} — {r['Kode']} | {r['Alternatif']} ({r['Wilayah']})" for _, r in df_v_show.iterrows()]
         selected_lbl = st.selectbox("Pilih Alternatif:", label_list, index=0)
@@ -1632,13 +1632,12 @@ elif selected_page == "Method":
 # ==============================================================================
 elif selected_page == "Learning Center":
     st.title("📚 Learning Center — Pusat Edukasi SPK & TOPSIS")
-    st.caption("Materi ringkas, kalkulator konsep interaktif, dan persiapan tanya-jawab presentasi/sidang UAS.")
+    st.caption("Materi ringkas, perbandingan metode, dan mini-simulasi interaktif konsep SPK & TOPSIS.")
 
-    lc1, lc2, lc3, lc4 = st.tabs([
+    lc1, lc2, lc3 = st.tabs([
         "🧠 Konsep Dasar SPK",
         "📐 Perbandingan Metode",
         "🧪 Mini-Simulasi Interaktif",
-        "🎤 Tanya-Jawab Sidang UAS",
     ])
 
     with lc1:
@@ -1731,30 +1730,6 @@ elif selected_page == "Learning Center":
         out_mini["Vi"] = np.round(res_mini["V"], 4)
         out_mini["Rank"] = res_mini["ranks"]
         st.dataframe(out_mini.sort_values(by="Rank"), width="stretch", hide_index=True)
-
-    with lc4:
-        st.markdown("### 🎤 Prediksi Pertanyaan Dosen & Panduan Jawaban")
-        faqs = [
-            (
-                "1. Mengapa memilih metode TOPSIS dibanding SAW atau AHP?",
-                "TOPSIS mempertimbangkan dua titik acuan sekaligus: jarak terdekat ke solusi ideal positif (A⁺) dan jarak terjauh ke solusi ideal negatif (A⁻). Hal ini cocok untuk memeringkat 498 desa wisata agar rekomendasi desa unggulan benar-benar seimbang di semua kriteria, bukan hanya tinggi di satu aspek. Selain itu, halaman Method juga membandingkan hasil TOPSIS dengan SAW dan WP sebagai validasi konsistensi.",
-            ),
-            (
-                "2. Apa dasar pembobotan Alam 35%, Budaya 25%, Buatan 20%, Status 20%?",
-                "Potensi alam menjadi daya tarik utama wisata desa (35%), diikuti keunikan budaya & tradisi lokal (25%). Wisata buatan (20%) dan tingkat kelembagaan/status desa wisata (20%) melengkapi kesiapan destinasi. Pada aplikasi ini bobot tetap bisa disimulasikan secara dinamis melalui halaman Kriteria (Manual, Equal, ROC, maupun Entropy).",
-            ),
-            (
-                "3. Apa artinya jika sebuah desa mendapat nilai preferensi Vi = 1,0000?",
-                "Nilai Vi = 1,0000 (seperti Mekarharja pada bobot default) berarti alternatif tersebut mencapai nilai maksimum pada seluruh kriteria benefit secara bersamaan (D⁺ = 0,0000), sehingga menempati tepat pada titik Solusi Ideal Positif (A⁺) relatif terhadap seluruh dataset.",
-            ),
-            (
-                "4. Bagaimana aplikasi memastikan perhitungan ini akurat dan bukan sekadar tampilan?",
-                "Seluruh tahapan matematis (Matriks X, Pembagi Euclidean, Matriks R, Matriks Y, A⁺/A⁻, D⁺/D⁻, dan Vᵢ) dihitung langsung menggunakan NumPy dan ditampilkan secara terbuka pada halaman Method, lengkap dengan tab Simulasi Hitung Manual per alternatif.",
-            ),
-        ]
-        for q, a in faqs:
-            with st.expander(q):
-                st.write(a)
 
 
 # ==============================================================================
@@ -1959,7 +1934,7 @@ elif selected_page == "Visualisasi":
     # --- 2. BAR CHART TOP-N & RADAR CHART ---
     vc1, vc2 = st.columns([1.35, 1])
     with vc1:
-        st.markdown(f"### 📈 Grafik Peringkat Top-N ({spk_method})")
+        st.markdown(f"### Grafik Peringkat Top-N ({spk_method})") if False else st.markdown(f"### 📈 Grafik Peringkat Top-N ({spk_method})")
         max_n_vis = len(df_hasil)
         top_n = st.slider("Jumlah Alternatif Ditampilkan:", 5 if max_n_vis >= 5 else 1, max_n_vis, min(15, max_n_vis)) if max_n_vis > 1 else 1
         df_top_vis = df_hasil.head(top_n).copy()
